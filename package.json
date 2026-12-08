@@ -5,16 +5,16 @@
 	"main": "public/index.js",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/bia-pain-bache/BPB-Wizard.git"
+		"url": "git+https://github.com/ham2030/BPB-Wizard.git"
 	},
-	"author": "bia-pain-bache",
+	"author": "ham2030",
 	"license": "GPL-3.0",
 	"private": true,
 	"type": "module",
 	"bugs": {
-		"url": "https://github.com/bia-pain-bache/BPB-Wizard/issues"
+		"url": "https://github.com/ham2030/BPB-Wizard/issues"
 	},
-	"homepage": "https://github.com/bia-pain-bache/BPB-Wizard#readme",
+	"homepage": "https://github.com/ham2030/BPB-Wizard#readme",
 	"devDependencies": {
 		"@cloudflare/workers-types": "^5.20260716.1",
 		"typescript": "^7.0.2"

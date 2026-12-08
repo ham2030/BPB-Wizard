@@ -7,6 +7,10 @@ interface Script {
     path: string;
 }
 
+const PANEL_REPO = "ham2030/BPB-Worker-Panel";
+const STABLE_WORKER_URL = `https://github.com/${PANEL_REPO}/releases/latest/download/worker.js`;
+const PRERELEASE_PACKAGE_URL = `https://raw.githubusercontent.com/${PANEL_REPO}/dev/package.json`;
+
 export async function buildScript(
     account: CFAccount,
     workerName: string,
@@ -17,20 +21,20 @@ export async function buildScript(
     const pathCharset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456780-_';
     const passCharset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@$&*_-+;:,.';
 
-    let url = 'https://github.com/bia-pain-bache/BPB-Worker-Panel/releases/latest/download/worker.js';
+    let url = STABLE_WORKER_URL;
     if (preRelease) {
-        const res = await fetch('https://raw.githubusercontent.com/bia-pain-bache/BPB-Worker-Panel/refs/heads/dev/package.json');
-        if(!res.ok) {
+        const res = await fetch(PRERELEASE_PACKAGE_URL);
+        if (!res.ok) {
             throw new Error(`Failed to get pre-release script: status ${res.status} at ${res.url}`);
         }
 
         const { version } = await res.json() as any;
-        url = `https://github.com/bia-pain-bache/BPB-Worker-Panel/releases/download/v${version}/worker.js`;
+        url = `https://github.com/${PANEL_REPO}/releases/download/v${version}/worker.js`;
     }
 
     const res = await fetch(url);
     if (!res.ok) {
-        throw new Error(`Failed to get panel script: status ${res.status} at ${res.url}`)
+        throw new Error(`Failed to get panel script: status ${res.status} at ${res.url}`);
     }
 
     const script = await res.text();
