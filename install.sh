@@ -34,10 +34,11 @@ fi
 BINARY="wizard"
 INSTALL_DIR="bpb-wizard"
 ARCHIVE="BPB-Wizard-${OS_LOWER}-${ARCH}.${EXT}"
-WORKER_URL="https://github.com/bia-pain-bache/BPB-Worker-Panel/releases/latest/download/worker.js"
-ARCHIVE_URL="https://github.com/bia-pain-bache/BPB-Wizard/releases/latest/download/${ARCHIVE}"
-
-LATEST_VERSION=$(curl -fsSL https://raw.githubusercontent.com/bia-pain-bache/BPB-Wizard/main/VERSION)
+WIZARD_REPO="ham2030/BPB-Wizard"
+PANEL_REPO="ham2030/BPB-Worker-Panel"
+WORKER_URL="https://github.com/${PANEL_REPO}/releases/latest/download/worker.js"
+ARCHIVE_URL="https://github.com/${WIZARD_REPO}/releases/latest/download/${ARCHIVE}"
+LATEST_VERSION=$(curl -fsSL "https://raw.githubusercontent.com/${WIZARD_REPO}/main/VERSION")
 
 mkdir -p "${INSTALL_DIR}"
 
@@ -50,7 +51,7 @@ if [ -x "${INSTALL_DIR}/${BINARY}" ]; then
         echo "Wizard is up to date."
     else
         echo "Updating to version ${LATEST_VERSION}..."
-    NEEDS_INSTALL=1
+        NEEDS_INSTALL=1
     fi
 else
     echo "Wizard not found here. Installing version ${LATEST_VERSION}..."
