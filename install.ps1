@@ -9,9 +9,11 @@ if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64" -or $env:PROCESSOR_ARCHITEW6432 -eq 
 }
 
 $Archive = "BPB-Wizard-windows-$Arch.zip"
-$ArchiveUrl = "https://github.com/bia-pain-bache/BPB-Wizard/releases/latest/download/$Archive"
-$WorkerUrl = "https://github.com/bia-pain-bache/BPB-Worker-Panel/releases/latest/download/worker.js"
-$LatestVersion = (Invoke-RestMethod -Uri "https://raw.githubusercontent.com/bia-pain-bache/BPB-Wizard/main/VERSION").Trim()
+$WizardRepo = "ham2030/BPB-Wizard"
+$PanelRepo = "ham2030/BPB-Worker-Panel"
+$ArchiveUrl = "https://github.com/$WizardRepo/releases/latest/download/$Archive"
+$WorkerUrl = "https://github.com/$PanelRepo/releases/latest/download/worker.js"
+$LatestVersion = (Invoke-RestMethod -Uri "https://raw.githubusercontent.com/$WizardRepo/main/VERSION").Trim()
 
 New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null
 
