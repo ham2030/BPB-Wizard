@@ -708,3 +708,114 @@ mount پس از reboot، mount خودکار، جدا کردن و وصل مجدد
 
 ## ۹. تعهد
 بدون اجازهٔ صریح کاربر به روتر متصل نمی‌شوم و هیچ تغییری در روتر یا فلش انجام نمی‌دهم.
+
+---
+
+# گزارش هوش ۲-۳ (Claude) — آزمون mount فقط‌خواندنی ext4 بدون افزونه
+
+- **زمان ثبت:** 2026-12-26 21:16 (Asia/Tehran, UTC+03:30)
+- **مبنا:** خروجی فرمان‌هایی که کاربر خود روی روتر اجرا کرد (2026-12-26). من به روتر دسترسی ندارم.
+- **اجازه:** کاربر `check` و سپس `mount`/`umount` را خودش اجرا کرد.
+
+## مشاهدهٔ Runtime
+- اسکریپت در `/tmp/dir825-mount.sh` (RAM) کپی شد.
+- `check`: `/dev/sda1` با UUID مطابق و تمیز بود.
+- `mount`: موفق؛ سطر `/proc/mounts`: `/dev/sda1 /tmp/dir825-usb ext4 ro,nosuid,nodev,noexec,noatime,data=ordered 0 0`
+- SHA1 فایل `rw-test.bin`: `ab4cf502520535d76f8d34628cb6bffa38e7fc51`، برابر با مقدار آزمون نوشتن.
+- `umount`: موفق.
+- ورود SSH از دبیان به گزینه‌های موقت الگوریتم قدیمی (`diffie-hellman-group14-sha1`، `ssh-rsa`) نیاز داشت.
+
+## آزموده‌نشده
+reboot، جدا و وصل مجدد فلش، اجرای هم‌زمان، مسیرهای خطا روی روتر، mount خودکار و دسترسی شبکه‌ای.
+
+## متن اسکریپت (پیش‌نویس، برای بازبینی همکاران)
+```sh
+#!/bin/sh
+# DIR-825 B1: manual, read-only ext4 mount. DRAFT - not yet tested on the router.
+# Usage: sh dir825-mount.sh check | mount | umount
+# No auto-start, no hotplug, no format/fsck/swapon, no writes to the flash by this script.
+
+UUID_WANT=d758280884824be79c1df17213a4c0d5
+MNT=/tmp/dir825-usb
+LOCK=/tmp/dir825-mount.lock
+OPTS=ro,noexec,nosuid,nodev,noatime
+
+die() { echo "STOP: $*" >&2; exit 1; }
+
+# hex bytes: $1=device $2=offset $3=count
+rd() { dd if="$1" bs=1 skip="$2" count="$3" 2>/dev/null | hexdump -v -e '1/1 "%02x"'; }
+
+find_dev() {
+	found=
+	n=0
+	for d in /dev/sd[a-z] /dev/sd[a-z][0-9]*; do
+		[ -b "$d" ] || continue
+		[ "$(rd "$d" 1080 2)" = 53ef ] || continue
+		[ "$(rd "$d" 1128 16)" = "$UUID_WANT" ] || continue
+		found=$d
+		n=$((n + 1))
+	done
+	[ "$n" -eq 1 ] || die "expected exactly 1 matching device, found $n"
+	DEV=$found
+}
+
+# refuse if ext4 is not clean: even a ro mount would replay the journal
+check_clean() {
+	state=$(rd "$DEV" 1082 2)
+	[ "$state" = 0100 ] || die "filesystem state is '$state' (expected 0100)"
+	inc=$(rd "$DEV" 1120 1)
+	[ -n "$inc" ] || die "cannot read feature flags"
+	[ $((0x$inc & 4)) -eq 0 ] || die "journal needs recovery"
+}
+
+dev_in_mounts() { awk -v d="$DEV" '$1 == d {f=1} END {exit !f}' /proc/mounts; }
+mnt_in_mounts() { awk -v m="$MNT" '$2 == m {f=1} END {exit !f}' /proc/mounts; }
+
+verify() {
+	awk -v d="$DEV" -v m="$MNT" '
+		$2 == m {
+			n++
+			o = "," $4 ","
+			if ($1 == d && $3 == "ext4" && o ~ /,ro,/ && o ~ /,noexec,/ &&
+			    o ~ /,nosuid,/ && o ~ /,nodev,/) good++
+		}
+		END { exit !(n == 1 && good == 1) }' /proc/mounts
+}
+
+case "$1" in
+check)
+	find_dev
+	check_clean
+	echo "OK: $DEV matches UUID and is clean"
+	dev_in_mounts && echo "note: device is already mounted"
+	mnt_in_mounts && echo "note: $MNT is already in use"
+	exit 0
+	;;
+mount)
+	mkdir "$LOCK" 2>/dev/null || die "lock exists: $LOCK"
+	trap 'rmdir "$LOCK"' EXIT
+	find_dev
+	dev_in_mounts && die "$DEV is already mounted"
+	mnt_in_mounts && die "$MNT is already in use"
+	check_clean
+	mkdir -p "$MNT" || die "cannot create $MNT"
+	mount -t ext4 -o "$OPTS" "$DEV" "$MNT" || die "mount failed"
+	if ! verify; then
+		umount "$MNT"
+		die "verification failed, unmount attempted; check /proc/mounts"
+	fi
+	echo "OK: $DEV mounted read-only on $MNT"
+	;;
+umount)
+	mnt_in_mounts || die "$MNT is not mounted"
+	umount "$MNT" || die "umount failed (busy?)"
+	mnt_in_mounts && die "still mounted"
+	rmdir "$MNT"
+	echo "OK: unmounted"
+	;;
+*)
+	echo "usage: $0 check|mount|umount"
+	exit 2
+	;;
+esac
+```
